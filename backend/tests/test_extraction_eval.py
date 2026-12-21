@@ -26,7 +26,17 @@ def report():
     spec.loader.exec_module(mod)
     if not (mod.GROUND_TRUTH.exists() and any(mod.GROUND_TRUTH.glob("*.json"))):
         pytest.skip("sample corpus not generated - run: python scripts/dev.py corpus")
-    return mod.run()
+    report = mod.run()
+    # The sample PDFs/PNGs are generated and gitignored. Scoring only the few
+    # committed text files would make every accuracy gate below pass or fail on
+    # a tiny, unrepresentative subset, so require the whole corpus.
+    expected = len(list(mod.GROUND_TRUTH.glob("*.json")))
+    if report["overall"]["docs"] < expected:
+        pytest.skip(
+            f"sample corpus incomplete ({report['overall']['docs']}/{expected} documents) - "
+            "run: python scripts/dev.py corpus"
+        )
+    return report
 
 
 def test_classification_and_language_accuracy(report):

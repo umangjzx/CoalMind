@@ -10,7 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, computed_field
+from pydantic import Field, computed_field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # repo root = .../SIH26023 ; this file is backend/app/core/config.py
@@ -81,6 +81,17 @@ class Settings(BaseSettings):
     api_host: str = "0.0.0.0"
     api_port: int = 8000
     cors_origins: str = "http://localhost:5173"
+
+    @model_validator(mode="after")
+    def _reject_default_secrets_when_locked_down(self) -> "Settings":
+        # Dev defaults are fine while auth is optional, but a deployment that turns
+        # auth on must not keep the public signing key or the known demo password.
+        if self.auth_required:
+            if self.jwt_secret == "dev-only-change-me":
+                raise ValueError("JWT_SECRET must be changed from the dev default when AUTH_REQUIRED=true")
+            if self.seed_user_password == "coalmind":
+                raise ValueError("SEED_USER_PASSWORD must be changed from the dev default when AUTH_REQUIRED=true")
+        return self
 
     @computed_field  # type: ignore[prop-decorator]
     @property
