@@ -27,3 +27,16 @@ def test_confidence_threshold_bounds():
 
     with pytest.raises(ValidationError):
         Settings(confidence_threshold=1.5)
+
+
+def test_locked_down_auth_rejects_dev_defaults():
+    import pytest
+
+    with pytest.raises(ValueError, match="JWT_SECRET"):
+        Settings(auth_required=True, jwt_secret="dev-only-change-me", seed_user_password="x")
+    with pytest.raises(ValueError, match="SEED_USER_PASSWORD"):
+        Settings(auth_required=True, jwt_secret="a-real-secret", seed_user_password="coalmind")
+    ok = Settings(auth_required=True, jwt_secret="a-real-secret", seed_user_password="x")
+    assert ok.auth_required is True
+    # dev mode keeps the frictionless defaults
+    assert Settings(auth_required=False).jwt_secret == "dev-only-change-me"

@@ -77,7 +77,7 @@ def test_login_bad_password(client, db_or_skip):
     assert r.status_code == 401
 
 
-def test_me_without_token_is_dev_fallback(client):
+def test_me_without_token_is_dev_fallback(client, db_or_skip):
     r = client.get("/auth/me")
     assert r.status_code == 200
     assert r.json()["is_authenticated"] is False
