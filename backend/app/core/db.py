@@ -19,6 +19,8 @@ settings = get_settings()
 engine = create_engine(
     settings.sqlalchemy_url,
     pool_pre_ping=True,
+    # Fail fast when Postgres is down; without this a refused connection can hang for minutes on Windows.
+    connect_args={"connect_timeout": 5},
     future=True,
 )
 

@@ -24,7 +24,9 @@ services:
       retries: 10
 
   minio:
-    image: minio/minio:latest
+    # minio/minio can no longer be pulled from Docker Hub; this image ships both `minio` and `mc`.
+    image: cgr.dev/chainguard/minio:latest
+    user: "0:0"  # existing volumes were written as root by the old image
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-coalmind}
@@ -42,7 +44,9 @@ services:
 
   # One-shot: create the documents bucket, then exit.
   minio-setup:
-    image: minio/mc:latest
+    image: cgr.dev/chainguard/minio:latest
+    environment:
+      MC_CONFIG_DIR: /tmp/mc
     depends_on:
       minio:
         condition: service_healthy
